@@ -1,0 +1,13 @@
+/build/
+/RainbowESP-error.log
+/build.ps1
+/RainbowESP.exe
+/RainbowESP.dll
+/RainbowESP.log
+/settings.ini
+*.obj
+*.pdb
+*.ilk
+*.lib
+*.exp
+*.tmp
