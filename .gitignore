@@ -11,5 +11,6 @@
 *.lib
 *.exp
 *.tmp
+*.zip
 /tools/build/
 /.workbuddy-ai/

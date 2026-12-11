@@ -36,6 +36,10 @@ struct AmmoSettings {
     int magazine = 99;
 };
 
+struct RecoilSettings {
+    bool noRecoil = false;       // 无后座：把武器后坐力偏移持续压回 0
+};
+
 inline EspSettings& Settings() {
     static EspSettings settings;
     return settings;
@@ -51,6 +55,11 @@ inline AmmoSettings& AmmoConfig() {
     return settings;
 }
 
+inline RecoilSettings& RecoilConfig() {
+    static RecoilSettings settings;
+    return settings;
+}
+
 // Keep the original first line readable by older menu builds.
 inline void WriteMenuSettings(std::ostream& file) {
     const auto& esp = Settings();
@@ -63,6 +72,7 @@ inline void WriteMenuSettings(std::ostream& file) {
          << aim.distance << ' ' << aim.smoothing << ' ' << aim.sensitivity << '\n'
          << "ammo_v1 " << ammo.infinite << ' ' << ammo.noReload << ' '
          << ammo.reserve << ' ' << ammo.magazine << '\n'
+         << "recoil_v1 " << RecoilConfig().noRecoil << '\n'
          << "esp_colors_v1 " << esp.skeletonColor.x << ' ' << esp.skeletonColor.y << ' '
          << esp.skeletonColor.z << ' ' << esp.skeletonColor.w << ' '
          << esp.boxColor.x << ' ' << esp.boxColor.y << ' ' << esp.boxColor.z << ' ' << esp.boxColor.w << '\n';
@@ -115,6 +125,10 @@ inline void ReadMenuSettings(std::istream& file) {
             ammo.reserve = std::clamp(ammo.reserve, 0, 9999);
             ammo.magazine = std::clamp(ammo.magazine, 0, 999);
             AmmoConfig() = ammo;
+        } else if (version == "recoil_v1") {
+            int noRecoil = 0;
+            if (!(record >> noRecoil)) continue;
+            RecoilConfig().noRecoil = noRecoil != 0;
         } else if (version == "esp_colors_v1") {
             float rgba[8]{};
             bool valid = true;

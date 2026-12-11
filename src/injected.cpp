@@ -24,6 +24,7 @@
 #include "game_reader.h"
 #include "aim.h"
 #include "scene_scanner.h"
+#include "recoil.h"
 
 using Microsoft::WRL::ComPtr;
 namespace fs = std::filesystem;
@@ -450,6 +451,7 @@ DWORD Run() {
             !RegisterHotKey(drawing,2,MOD_NOREPEAT,VK_END))
             throw std::runtime_error("Insert/End hotkey registration failed");
         scanner.Start();
+        rainbow::StartRecoil();
         ULONGLONG lastFrameWaitWarning=0;
         uint64_t frames=0;
         HRESULT lastPresent=S_OK;
@@ -488,6 +490,7 @@ DWORD Run() {
                 std::max(rainbow::Settings().distance,aimSettings.distance) : rainbow::Settings().distance);
             const auto snapshot=scanner.Latest();
             rainbow::UpdateAmmo(*snapshot);
+            rainbow::UpdateRecoil(*snapshot);
             {
                 static rainbow::AmmoStatus lastAmmo;
                 const auto& ammo=rainbow::AmmoState();
@@ -500,6 +503,18 @@ DWORD Run() {
                         " mag="+std::to_string(ammo.magazine)+
                         " reserve="+std::to_string(ammo.reserve));
                     lastAmmo=ammo;
+                }
+            }
+            {
+                static rainbow::RecoilStatus lastRecoil;
+                const auto& recoil=rainbow::RecoilState();
+                if (recoil.tracking!=lastRecoil.tracking || recoil.calibrated!=lastRecoil.calibrated ||
+                    recoil.weapon!=lastRecoil.weapon) {
+                    Log("recoil tracking="+std::to_string(recoil.tracking)+
+                        " calibrated="+std::to_string(recoil.calibrated)+
+                        " weapon="+std::to_string(recoil.weapon)+
+                        " writes="+std::to_string(recoil.writes));
+                    lastRecoil=recoil;
                 }
             }
             rainbow::Scene unavailable;
@@ -525,6 +540,7 @@ DWORD Run() {
             if (lastPresent!=S_OK && lastPresent!=DXGI_STATUS_OCCLUDED) Check(lastPresent,"Present");
         }
         Log("Render loop stopped");
+        rainbow::StopRecoil();
     } catch (const std::exception& error) { Log(std::string("ERROR: ")+error.what());result=1; }
     if (settingsSaver) {
         SaveSettings(*settingsSaver,true);

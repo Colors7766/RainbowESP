@@ -10,6 +10,7 @@ inline void DrawOtherPage() {
     ImGui::Spacing();
     ImGui::Checkbox("无限子弹", &ammo.infinite);
     ImGui::Checkbox("无需装填", &ammo.noReload);
+    ImGui::Checkbox("无后座", &RecoilConfig().noRecoil);
 }
 
 inline void DrawAimPage() {
