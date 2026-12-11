@@ -2,8 +2,16 @@
 #include <cfloat>
 #include "imgui.h"
 #include "settings.h"
+#include "ammo.h"
 
 namespace rainbow {
+inline void DrawOtherPage() {
+    auto& ammo = AmmoConfig();
+    ImGui::Spacing();
+    ImGui::Checkbox("无限子弹", &ammo.infinite);
+    ImGui::Checkbox("无需装填", &ammo.noReload);
+}
+
 inline void DrawAimPage() {
     auto& settings = AimingSettings();
     ImGui::Spacing();
@@ -73,6 +81,10 @@ inline void DrawMenu(bool& open, unsigned targets, unsigned lines, unsigned boxe
             }
             if (ImGui::BeginTabItem("自瞄")) {
                 DrawAimPage();
+                ImGui::EndTabItem();
+            }
+            if (ImGui::BeginTabItem("其他")) {
+                DrawOtherPage();
                 ImGui::EndTabItem();
             }
             ImGui::EndTabBar();

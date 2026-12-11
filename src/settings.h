@@ -29,6 +29,13 @@ struct AimSettings {
     float sensitivity = 50.0f;   // in-game mouse sensitivity (1..100), drives the mickey conversion
 };
 
+struct AmmoSettings {
+    bool infinite = false;       // 无限弹药：把备弹锁在 reserve
+    bool noReload = false;       // 无需装填：把弹夹锁在 magazine
+    int reserve = 999;
+    int magazine = 99;
+};
+
 inline EspSettings& Settings() {
     static EspSettings settings;
     return settings;
@@ -39,15 +46,23 @@ inline AimSettings& AimingSettings() {
     return settings;
 }
 
+inline AmmoSettings& AmmoConfig() {
+    static AmmoSettings settings;
+    return settings;
+}
+
 // Keep the original first line readable by older menu builds.
 inline void WriteMenuSettings(std::ostream& file) {
     const auto& esp = Settings();
     const auto& aim = AimingSettings();
+    const auto& ammo = AmmoConfig();
     const auto precision = file.precision(9);
     file << esp.skeleton << ' ' << esp.boxes << ' ' << esp.distance << '\n'
          << "aim_v5 " << aim.enabled << ' ' << static_cast<int>(aim.part) << ' '
          << static_cast<int>(aim.hotkey) << ' ' << aim.fov << ' ' << aim.showFov << ' '
          << aim.distance << ' ' << aim.smoothing << ' ' << aim.sensitivity << '\n'
+         << "ammo_v1 " << ammo.infinite << ' ' << ammo.noReload << ' '
+         << ammo.reserve << ' ' << ammo.magazine << '\n'
          << "esp_colors_v1 " << esp.skeletonColor.x << ' ' << esp.skeletonColor.y << ' '
          << esp.skeletonColor.z << ' ' << esp.skeletonColor.w << ' '
          << esp.boxColor.x << ' ' << esp.boxColor.y << ' ' << esp.boxColor.z << ' ' << esp.boxColor.w << '\n';
@@ -91,6 +106,15 @@ inline void ReadMenuSettings(std::istream& file) {
             aim.smoothing = std::clamp(aim.smoothing, 1.0f, 30.0f);
             aim.sensitivity = std::clamp(aim.sensitivity, 1.0f, 100.0f);
             AimingSettings() = aim;
+        } else if (version == "ammo_v1") {
+            AmmoSettings ammo;
+            int infinite = 0, noReload = 0;
+            if (!(record >> infinite >> noReload >> ammo.reserve >> ammo.magazine)) continue;
+            ammo.infinite = infinite != 0;
+            ammo.noReload = noReload != 0;
+            ammo.reserve = std::clamp(ammo.reserve, 0, 9999);
+            ammo.magazine = std::clamp(ammo.magazine, 0, 999);
+            AmmoConfig() = ammo;
         } else if (version == "esp_colors_v1") {
             float rgba[8]{};
             bool valid = true;

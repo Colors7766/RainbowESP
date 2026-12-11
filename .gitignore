@@ -11,3 +11,5 @@
 *.lib
 *.exp
 *.tmp
+/tools/build/
+/.workbuddy-ai/

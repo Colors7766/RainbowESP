@@ -29,6 +29,7 @@ struct Scene {
     float projectionScaleY = 0;
     float projectionScaleX = 0;
     uintptr_t renderCamera = 0;
+    uintptr_t pawn = 0;          // local pawn, re-resolved every session
     std::vector<uintptr_t> actorRoster;
     std::vector<ActorPose> actors;
     const char* state = "等待游戏数据";
@@ -188,11 +189,11 @@ public:
             listReady=true;break;
         }
         if (!listReady) { out.state="角色列表正在更新";return out; }
-        const auto local=LocalController(actors.data(),count);
-        if (!local) { out.state="等待本地角色";return out; }
         // Engine script interpreter RVA 0x318753 -> 0x839c90 uses this
         // exact chain and camera + 0x140 for WorldToScreen. The player
         // camera manager's +0x230 value is not the final projection.
+        // Decoded first: the camera identifies the local pawn even when the
+        // controller chain is not linked (operator select, warm-up, spectator).
         for (unsigned attempt=0; attempt<3; ++attempt) {
             const auto renderRoot = Pointer(base_ + 0x4a22b00);
             const auto renderContext = Pointer(renderRoot + 0x48);
@@ -207,6 +208,26 @@ public:
             break;
         }
         if (!out.renderCamera) { out.state = "等待有效渲染相机"; return out; }
+        // The local pawn is the actor whose feet sit under the render camera.
+        // Used as the ammo anchor and as a fallback when the controller is gone.
+        {
+            float nearest = 4.0f;
+            for (uint32_t i = 0; i < count; ++i) {
+                const auto candidate = actors[i];
+                if (!candidate || Pointer(candidate) != base_ + 0x3118858) continue;
+                const auto candidateEntity = Pointer(candidate + 0x18);
+                Vec3 candidateOrigin{};
+                if (!Read(candidateEntity + 0x50, candidateOrigin) || !Finite(candidateOrigin)) continue;
+                const float distance = Distance(candidateOrigin, out.camera);
+                if (distance < nearest) { nearest = distance; out.pawn = candidate; }
+            }
+        }
+        const auto local=LocalController(actors.data(),count);
+        if (!local) { out.state="等待本地角色";return out; }
+        {
+            const auto earlyPawn = Pointer(local + 0x20);
+            if (earlyPawn && Pointer(earlyPawn) == base_ + 0x3118858) out.pawn = earlyPawn;
+        }
         const auto ownActor = Pointer(local + 0x20);
         if (!ownActor || Pointer(ownActor) != base_ + 0x3118858) {
             out.state = "等待本地 Pawn"; return out;

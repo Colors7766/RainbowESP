@@ -487,6 +487,21 @@ DWORD Run() {
             scanner.SetDistance(aimSettings.enabled ?
                 std::max(rainbow::Settings().distance,aimSettings.distance) : rainbow::Settings().distance);
             const auto snapshot=scanner.Latest();
+            rainbow::UpdateAmmo(*snapshot);
+            {
+                static rainbow::AmmoStatus lastAmmo;
+                const auto& ammo=rainbow::AmmoState();
+                if (ammo.resolved!=lastAmmo.resolved || ammo.weapon!=lastAmmo.weapon ||
+                    ammo.targets!=lastAmmo.targets || ammo.pawn!=lastAmmo.pawn) {
+                    Log("ammo resolved="+std::to_string(ammo.resolved)+
+                        " pawn="+std::to_string(ammo.pawn)+
+                        " targets="+std::to_string(ammo.targets)+
+                        " weapon="+std::to_string(ammo.weapon)+
+                        " mag="+std::to_string(ammo.magazine)+
+                        " reserve="+std::to_string(ammo.reserve));
+                    lastAmmo=ammo;
+                }
+            }
             rainbow::Scene unavailable;
             unavailable.state="等待新的扫描数据";
             const auto& scene=rainbow::SceneIsFresh(*snapshot,GetTickCount64()) ? *snapshot : unavailable;
